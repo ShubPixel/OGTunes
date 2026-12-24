@@ -76,3 +76,29 @@ jobs:
         with:
           name: OGTunes-Windows
           path: OGTunes-Windows.zip
+
+
+    release:
+      name: Publish download page
+      needs: [android, windows]
+      runs-on: ubuntu-latest
+      permissions:
+        contents: write
+      steps:
+        - uses: actions/download-artifact@v4
+          with:
+            path: artifacts
+        - name: Publish GitHub Release with downloads
+          env:
+            GH_TOKEN: ${{ github.token }}
+          run: |
+            mv artifacts/OGTunes-Android-APK/app-release.apk OGTunes-Android.apk
+            cp artifacts/OGTunes-Windows/OGTunes-Windows.zip OGTunes-Windows.zip
+            NOTES="OGTunes by Shub Pixel - free open-source music app for Android and Windows.
+  
+            Millions of legal free songs: trending, search, genres, favourites, and your own local music files.
+  
+            Download:
+            - Phone (Android): download OGTunes-Android.apk, open it, allow install, done.
+            - Windows: download OGTunes-Windows.zip, unzip it, run ogtunes.exe."
+            gh release create v1.0.0 OGTunes-Android.apk OGTunes-Windows.zip --repo "$GITHUB_REPOSITORY" --title "OGTunes v1.0.0" --notes "$NOTES" || gh release upload v1.0.0 OGTunes-Android.apk OGTunes-Windows.zip --repo "$GITHUB_REPOSITORY" --clobber
