@@ -14,7 +14,7 @@ dependencies:
   just_audio: ^0.10.6
   # Windows playback engine for just_audio (auto-registers, no code needed)
   just_audio_windows_plus: ^0.5.7
-  file_picker: ^13.6.2
+  file_picker: ^10.3.10
   shared_preferences: ^2.3.3
 
 dev_dependencies:

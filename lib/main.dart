@@ -393,10 +393,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _pickLocalMusic() async {
-    final files = await FilePicker.pickFiles(
+    final result = await FilePicker.platform.pickFiles(
       type: FileType.audio,
       allowMultiple: true,
     );
+    final files = result?.files ?? <PlatformFile>[];
     if (files.isEmpty) return;
     final added = <Track>[];
     for (final f in files) {
@@ -502,7 +503,7 @@ class _HomePageState extends State<HomePage> {
           NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
           NavigationDestination(icon: Icon(Icons.favorite), label: 'Favourites'),
-          NavigationDestination(icon: Icon(Icons.folder_music), label: 'My Music'),
+          NavigationDestination(icon: Icon(Icons.library_music), label: 'My Music'),
         ],
       ),
     );
@@ -594,7 +595,7 @@ class _HomePageState extends State<HomePage> {
   Widget _body(List<Track> list) {
     if (_tab == 3 && list.isEmpty) {
       return _emptyState(
-        icon: Icons.folder_music,
+        icon: Icons.library_music,
         text: 'Play your own MP3 files here.\nNo upload — files stay on your device.',
         actionLabel: 'Add music files',
         onAction: _pickLocalMusic,
