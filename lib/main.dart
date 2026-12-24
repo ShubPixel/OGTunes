@@ -393,9 +393,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _pickLocalMusic() async {
-    final files = await FilePicker.pickFiles(
+    final result = await FilePicker.platform.pickFiles(
       type: FileType.audio,
+      allowMultiple: true,
     );
+    final files = result?.files ?? <PlatformFile>[];
     if (files.isEmpty) return;
     final added = <Track>[];
     for (final f in files) {
