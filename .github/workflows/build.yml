@@ -1,0 +1,78 @@
+name: Build OGTunes (Android + Windows)
+
+# Push this project to GitHub, then open the "Actions" tab.
+# This workflow builds the Android APK and the Windows app for you,
+# free, and attaches both as downloadable artifacts. No PC setup needed.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create platform folders and copy app code
+        run: |
+          flutter create --org com.shubpixel --project-name ogtunes --platforms=android build_app
+          cp -r lib/* build_app/lib/
+          cp pubspec.yaml build_app/pubspec.yaml
+          cp -r assets build_app/assets
+          python3 tools/decode_assets.py build_app/assets
+          # Allow internet in the release APK (needed for streaming)
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('build_app/android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          perm = '<uses-permission android:name="android.permission.INTERNET"/>'
+          if 'android.permission.INTERNET' not in s:
+              s = s.replace('<application', perm + '\n    <application', 1)
+              p.write_text(s)
+          print('INTERNET permission OK')
+          PY
+      - name: Build APK
+        working-directory: build_app
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons
+          flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OGTunes-Android-APK
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
+
+  windows:
+    name: Windows app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create platform folders and copy app code
+        shell: pwsh
+        run: |
+          flutter create --org com.shubpixel --project-name ogtunes --platforms=windows build_app
+          Copy-Item -Recurse -Force lib/* build_app/lib/
+          Copy-Item -Force pubspec.yaml build_app/pubspec.yaml
+          Copy-Item -Recurse -Force assets build_app/assets
+          python tools/decode_assets.py build_app/assets
+      - name: Build Windows
+        working-directory: build_app
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons
+          flutter build windows --release
+      - name: Zip Windows app
+        shell: pwsh
+        run: Compress-Archive -Path build_app/build/windows/x64/runner/Release/* -DestinationPath OGTunes-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OGTunes-Windows
+          path: OGTunes-Windows.zip
